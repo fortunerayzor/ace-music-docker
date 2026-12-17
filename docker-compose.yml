@@ -1,0 +1,49 @@
+# ACE Music V1 Flash — best-effort container (see ../README.md)
+name: ace-music-flash
+
+services:
+  flash:
+    build:
+      context: .
+      args:
+        ACE_VERSION: ${ACE_VERSION:-v0.3.1}
+        # Empty = verify against the release's published .sha256 (bumping
+        # ACE_VERSION alone just works). Set to a hash for a strict pin.
+        ACE_SHA256: ${ACE_SHA256:-}
+        # CUDA runtime version for the base image (nvidia/cuda:<ver>-runtime-ubuntu24.04)
+        CUDA_VERSION: ${CUDA_VERSION:-12.8.1}
+    image: acemusic-flash:${ACE_VERSION:-v0.3.1}
+    container_name: ace-music-flash
+    restart: unless-stopped
+    # Host networking is REQUIRED here, not a convenience. The service hard-binds
+    # to 127.0.0.1 inside its own network namespace (docs/CLI.md: "listens on this
+    # computer only"); Docker's bridge port-mapping forwards to the container's eth0
+    # IP, so a published port can never reach a loopback-only listener — and
+    # ACEMUSIC_ALLOWED_HOSTS can't fix that (it only edits the Host-header check).
+    # With host networking the container's 127.0.0.1 IS the host's loopback, so the
+    # service is reachable there and an SSH tunnel from your laptop works:
+    #   ssh -N -L 23765:localhost:23765 user@gpu-machine
+    #   -> open http://localhost:23765
+    # The tunnel presents Host: localhost, which the loopback guard allows by
+    # default, so ACEMUSIC_ALLOWED_HOSTS is NOT needed. (No `ports:` here — they are
+    # invalid with network_mode: host.)
+    network_mode: host
+    environment:
+      - ACEMUSIC_PORT=${ACEMUSIC_PORT:-23765}
+      # For GPUs under 10 GB VRAM (INT8 language model), uncomment:
+      # - ACEMUSIC_LOW_VRAM=1
+    volumes:
+      - flash-models:/models
+      - flash-home:/root
+      - ./output:/output
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all            # single card: 1, or use device_ids: ["0"]
+              capabilities: [gpu]
+
+volumes:
+  flash-models:
+  flash-home:

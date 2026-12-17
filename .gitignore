@@ -1,0 +1,6 @@
+# Local config (machine-specific pins/overrides)
+.env
+
+# Logs and OS junk
+*.log
+.DS_Store
