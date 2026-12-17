@@ -62,6 +62,16 @@ Copy `.env.example` to `.env` and adjust (all values optional):
 | `CUDA_VERSION` | `12.8.1` | Base image `nvidia/cuda:<ver>-runtime-ubuntu24.04` |
 | `ACEMUSIC_PORT` | `23765` | Service port |
 
+**What the build downloads, and what `ACE_SHA256` must match.** The Dockerfile fetches one
+release asset — `acemusic-linux-x86_64.tar.gz`, the Linux x86_64 CLI archive (a `.tar.gz`
+wrapping a single `acemusic` binary) — from
+`https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/download/<ACE_VERSION>/acemusic-linux-x86_64.tar.gz`,
+along with its published `acemusic-linux-x86_64.tar.gz.sha256` sidecar. `ACE_SHA256` must be the
+SHA-256 of that **tarball itself** — the `.tar.gz` file, *not* the extracted `acemusic` binary —
+i.e. the same value the release lists in `acemusic-linux-x86_64.tar.gz.sha256`. Leave it empty
+(default) and the build downloads that published checksum and verifies against it; set it only for
+a strict pin you maintain yourself.
+
 For GPUs under 10 GB VRAM, uncomment `ACEMUSIC_LOW_VRAM=1` in the compose file (INT8 language
 model). For 8 GB cards, also add `--staged` to the serve command in `entrypoint.sh`.
 
